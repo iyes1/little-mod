@@ -2,29 +2,46 @@ name: Build mod
 on:
   push:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Unzip source
-        run: unzip -o arcanedomains-src.zip -d mod
-      - uses: actions/setup-java@v4
+        run: |
+          mkdir -p mod
+          unzip -o arcanedomains-src.zip -d mod
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10'
+
       - name: Build
         working-directory: mod
         shell: bash
-        run: gradle build --stacktrace 2>&1 | tee ../build.log
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew build --stacktrace 2>&1 | tee ../build.log
+          else
+            gradle build --stacktrace 2>&1 | tee ../build.log
+          fi
+
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
           name: arcanedomains-jar
-          path: mod/build/libs/*.jar
+          path: mod/**/build/libs/*.jar
+
       - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4
