@@ -2,56 +2,29 @@ name: Build mod
 on:
   push:
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Unzip source
-        run: |
-          mkdir -p mod
-          unzip -o arcanedomains-src.zip -d mod
-
-      - name: Patch ClientSetup.java (Forge 1.21.1 HUD event fix)
-        working-directory: mod
-        shell: bash
-        run: |
-          FILE="src/main/java/com/iyes/arcanedomains/client/ClientSetup.java"
-          if [ -f "$FILE" ]; then
-            sed -i 's/AddGuiOverlayLayersEvent/RenderGuiEvent.Post/g' "$FILE"
-            sed -i 's/import net\.minecraftforge\.client\.event\.RenderGuiEvent\.Post;/import net.minecraftforge.client.event.RenderGuiEvent;/g' "$FILE"
-          fi
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+        run: unzip -o arcanedomains-src.zip -d mod
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10'
-
+          gradle-version: '9.3.0'
       - name: Build
         working-directory: mod
         shell: bash
-        run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew build --stacktrace 2>&1 | tee ../build.log
-          else
-            gradle build --stacktrace 2>&1 | tee ../build.log
-          fi
-
+        run: gradle build --stacktrace 2>&1 | tee ../build.log
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
           name: arcanedomains-jar
-          path: mod/**/build/libs/*.jar
-
+          path: mod/build/libs/*.jar
       - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4
